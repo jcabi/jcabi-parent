@@ -1361,7 +1361,7 @@
         <!-- Groovy -->
         <groupId>org.apache.groovy</groupId>
         <artifactId>groovy</artifactId>
-        <version>6.0.0</version>
+        <version>6.0.1</version>
       </dependency>
       <dependency>
         <!-- Clojure -->
@@ -1681,7 +1681,7 @@
             <dependency>
               <groupId>org.apache.groovy</groupId>
               <artifactId>groovy</artifactId>
-              <version>6.0.0</version>
+              <version>6.0.1</version>
             </dependency>
           </dependencies>
           <configuration>
