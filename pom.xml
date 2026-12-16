@@ -1761,7 +1761,7 @@
           to the STDOUT as well, not only to the file.
           -->
           <artifactId>maven-surefire-plugin</artifactId>
-          <version>3.6.1</version>
+          <version>3.7.0</version>
           <configuration>
             <useFile>false</useFile>
             <runOrder>random</runOrder>
