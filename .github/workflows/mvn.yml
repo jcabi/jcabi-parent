@@ -36,3 +36,4 @@ jobs:
       - run: tests/slf4j-profile.sh
       - run: tests/gh-pages-profile.sh
       - run: tests/deprecated-surefire-parameters.sh
+      - run: tests/github-packages-profile.sh
