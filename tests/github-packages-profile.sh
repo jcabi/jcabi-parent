@@ -7,10 +7,14 @@ set -euo pipefail
 parent=$(cd "$(dirname "$0")/.." && pwd)
 temp=$(mktemp -d)
 trap 'rm -rf "${temp}"' EXIT
-name="artifact${RANDOM}"
-mkdir "${temp}/parent"
-cp "${parent}/pom.xml" "${temp}/parent/pom.xml"
-cat >"${temp}/pom.xml" <<POM
+
+fixture() {
+  local base=$1
+  local name=$2
+  local extra=$3
+  mkdir -p "${base}/parent" "${base}/${name}/src/main/java/fake"
+  cp "${parent}/pom.xml" "${base}/parent/pom.xml"
+  cat >"${base}/pom.xml" <<POM
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
@@ -24,8 +28,7 @@ cat >"${temp}/pom.xml" <<POM
   </modules>
 </project>
 POM
-mkdir -p "${temp}/${name}/src/main/java/fake"
-cat >"${temp}/${name}/pom.xml" <<POM
+  cat >"${base}/${name}/pom.xml" <<POM
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
@@ -38,9 +41,10 @@ cat >"${temp}/${name}/pom.xml" <<POM
   <groupId>fake</groupId>
   <artifactId>${name}</artifactId>
   <version>0.0.1</version>
+  ${extra}
 </project>
 POM
-cat >"${temp}/${name}/src/main/java/fake/Book.java" <<JAVA
+  cat >"${base}/${name}/src/main/java/fake/Book.java" <<JAVA
 package fake;
 
 /**
@@ -50,15 +54,58 @@ package fake;
 public interface Book {
 }
 JAVA
-git -C "${temp}" init --quiet
-git -C "${temp}" add .
-git -C "${temp}" -c user.name=fake -c user.email=fake@example.com \
-  commit --quiet --message 'Initial'
-mvn --batch-mode --quiet --file "${temp}/pom.xml" -Pgithub-packages \
-  -DskipTests package
-for classifier in sources javadoc; do
-  if [ ! -f "${temp}/${name}/target/${name}-0.0.1-${classifier}.jar" ]; then
-    echo "GitHub Packages profile must build the -${classifier}.jar of ${name}" >&2
-    exit 1
-  fi
-done
+  git -C "${base}" init --quiet
+  git -C "${base}" add .
+  git -C "${base}" -c user.name=fake -c user.email=fake@example.com \
+    commit --quiet --message 'Initial'
+}
+
+deploy() {
+  local base=$1
+  mvn --batch-mode --quiet --file "${base}/pom.xml" -Pgithub-packages \
+    -DskipTests \
+    "-DaltDeploymentRepository=fake::file://${base}/repository" deploy
+}
+
+published() {
+  local base=$1
+  local name=$2
+  local story=$3
+  for classifier in sources javadoc; do
+    if [ ! -f "${base}/repository/fake/${name}/0.0.1/${name}-0.0.1-${classifier}.jar" ]; then
+      echo "GitHub Packages profile must publish the -${classifier}.jar of ${name} ${story}" >&2
+      exit 1
+    fi
+  done
+}
+
+name="artifact${RANDOM}"
+fixture "${temp}/plain" "${name}" ''
+deploy "${temp}/plain"
+published "${temp}/plain" "${name}" 'by default'
+
+name="artifact${RANDOM}"
+fixture "${temp}/custom" "${name}" "
+  <properties>
+    <jcabi.sources.skip>true</jcabi.sources.skip>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <artifactId>maven-source-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>artifact-sources</id>
+            <goals>
+              <goal>jar</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>\${project.build.directory}/own${RANDOM}</outputDirectory>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>"
+deploy "${temp}/custom"
+published "${temp}/custom" "${name}" 'when the project attaches its own sources'
