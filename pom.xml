@@ -85,6 +85,11 @@
     accepts them. Override this property to loosen the checks.
     -->
     <javadoc.opts>-Xdoclint:all</javadoc.opts>
+    <!--
+    Skips the jcabi-sources execution of the github-packages profile,
+    for projects that attach their own sources JAR.
+    -->
+    <jcabi.sources.skip>false</jcabi.sources.skip>
     <skipITs/>
   </properties>
   <repositories>
@@ -181,6 +186,48 @@
       <activation>
         <activeByDefault>false</activeByDefault>
       </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <!--
+            Generate -sources.jar artifact, attached to the release.
+            Set jcabi.sources.skip to true when the project attaches
+            its own sources JAR.
+            -->
+            <artifactId>maven-source-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>jcabi-sources</id>
+                <configuration>
+                  <forceCreation>true</forceCreation>
+                  <skipSource>${jcabi.sources.skip}</skipSource>
+                </configuration>
+                <goals>
+                  <goal>jar</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <!--
+            Generate -javadoc.jar artifact, attached to the release.
+            -->
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>jcabi-javadoc</id>
+                <phase>package</phase>
+                <goals>
+                  <goal>jar</goal>
+                </goals>
+                <configuration>
+                  <additionalOptions>${javadoc.opts}</additionalOptions>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
       <distributionManagement>
         <repository>
           <id>github-packages</id>
